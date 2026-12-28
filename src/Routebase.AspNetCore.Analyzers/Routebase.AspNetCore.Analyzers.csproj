@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Compiler extensions of Routebase.AspNetCore, packed under analyzers/dotnet/cs/ of the package.
+    - ResponseInferenceGenerator: infers the responses of minimal API handlers that return untyped IResult
+      and appends Produces metadata through an interceptor, so the OpenAPI document carries them without a
+      code change.
+    - RBA0001/RBA0002: what the generator cannot cover, and controller actions.
+
+    netstandard2.0 and Roslyn 4.13.0, the same Roslyn the ASP.NET Core 10 analyzers in
+    Microsoft.AspNetCore.App.Ref reference, so every host that runs those runs these. Only the compiler
+    assembly is referenced; the code fixes live in Routebase.AspNetCore.CodeFixes, because the
+    command-line compiler has no Workspaces assembly. Nothing here reaches the customer's app.
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <IsRoslynComponent>true</IsRoslynComponent>
+    <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+    <RootNamespace>Routebase.AspNetCore.Analyzers</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AdditionalFiles Include="AnalyzerReleases.Shipped.md" />
+    <AdditionalFiles Include="AnalyzerReleases.Unshipped.md" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Routebase.AspNetCore.CodeFixes" />
+    <InternalsVisibleTo Include="Routebase.Tests" />
+  </ItemGroup>
+
+</Project>

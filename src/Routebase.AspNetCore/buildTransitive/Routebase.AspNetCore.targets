@@ -1,0 +1,246 @@
+<Project>
+  <!--
+    Build-time OpenAPI for Routebase.AspNetCore.
+
+    Microsoft.Extensions.ApiDescription.Server writes the JSON (target GenerateOpenApiDocuments).
+    It is a dependency of this package, declared with PrivateAssets="none" so that its build/
+    files reach the app (it has no buildTransitive/, and by default NuGet excludes the build assets of a
+    dependency). A direct reference in the customer's project wins over ours.
+
+    Coupling to that package, named on purpose: the list of written files is the private property
+    _OpenApiDocumentsCache (obj/<Project>.OpenApiFiles.cache); there is no public item. The fallback below
+    recomputes the same path. The Packaging tests build real apps against it.
+  -->
+  <!-- The response inference generator writes its interceptors into this namespace. Here and
+       not in the props, so a project that sets InterceptorsNamespaces itself keeps ours. The generator and
+       RBA0001 read the list from the compiler, so it is the one switch for both. -->
+  <PropertyGroup Condition=" '$(RoutebaseInferResponses)' != 'false' ">
+    <InterceptorsNamespaces>$(InterceptorsNamespaces);Routebase.AspNetCore.Generated</InterceptorsNamespaces>
+  </PropertyGroup>
+  <!-- The editor's design-time build compiles without the interceptors. An interceptor names
+       its call by a hash of the file content, and Visual Studio re-runs generators only on save or build,
+       so every unsaved edit showed one CS9234 per intercepted call. The generator emits nothing when it
+       sees the key of this fixed file; InterceptorsNamespaces stays, so RBA0001 in the editor still sees
+       the inference as on. A fixed file and not CompilerVisibleProperty DesignTimeBuild, because both
+       kinds of build write the same obj/.../<Project>.GeneratedMSBuildEditorConfig.editorconfig: measured,
+       it read build_property.DesignTimeBuild = true after loading and an empty
+       value after the first real build, and stayed so, the editor saw whichever build wrote last. Only
+       the design-time build names this file, so a real build never gets it. -->
+  <ItemGroup Condition=" '$(DesignTimeBuild)' == 'true' ">
+    <EditorConfigFiles Include="$(MSBuildThisFileDirectory)Routebase.AspNetCore.DesignTime.globalconfig" />
+  </ItemGroup>
+
+  <!-- Exec without the second error after an error line of the tool (MSB3073, MSB3077 from
+       MSBuild 18.x), see RoutebaseExec in Routebase.AspNetCore.Tasks. Every Exec of the tool uses it. -->
+  <UsingTask TaskName="Routebase.AspNetCore.Tasks.RoutebaseExec"
+             AssemblyFile="$(MSBuildThisFileDirectory)../tasks/netstandard2.0/Routebase.AspNetCore.Tasks.dll" />
+
+  <PropertyGroup>
+    <_RbOpenApiToolPath>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../tools/rb-openapi/rb-openapi.dll'))</_RbOpenApiToolPath>
+    <_RbDotnet Condition=" '$(DOTNET_HOST_PATH)' != '' ">$(DOTNET_HOST_PATH)</_RbDotnet>
+    <_RbDotnet Condition=" '$(_RbDotnet)' == '' ">dotnet</_RbDotnet>
+  </PropertyGroup>
+
+  <!-- Without ApiDescription.Server nothing is generated. Say so instead of failing with MSB4057.
+       buildTransitive also reaches a project that only references the app (a test project),
+       so the warning needs a PackageReference to this package in the project itself.
+       The package brings ApiDescription.Server, so this is left for a project that keeps its
+       build files out, such as ExcludeAssets="build" on a reference. -->
+  <Target Name="_RoutebaseCheckApiDescriptionServer"
+          BeforeTargets="Build"
+          Condition=" '$(RoutebaseGenerateOpenApiOnBuild)' == 'true' AND '$(_OpenApiDocumentsCache)' == '' AND '$(TargetFramework)' != '' AND '@(PackageReference->AnyHaveMetadataValue('Identity', 'Routebase.AspNetCore'))' == 'true' ">
+    <PropertyGroup>
+      <_RbTfmVersion>$([MSBuild]::GetTargetFrameworkVersion('$(TargetFramework)', 2))</_RbTfmVersion>
+    </PropertyGroup>
+    <Warning Code="RB1001"
+             Text="Routebase.AspNetCore writes the OpenAPI document on build through Microsoft.Extensions.ApiDescription.Server, whose build files did not reach this project, so no document is written. Reference it in the version of your target framework: dotnet add package Microsoft.Extensions.ApiDescription.Server --version $(_RbTfmVersion).* (without a version NuGet picks the newest release, which may need a newer .NET), and keep its build assets in." />
+  </Target>
+
+  <!--
+    Swashbuckle.AspNetCore and NSwag.AspNetCore set OpenApiGenerateDocumentsOnBuild=false in their own
+    props, so ApiDescription.Server's own on-build hook never fires for them. This hook does, under our
+    own switch and independent of the props import order. It stays out of the way where the on-build
+    generation is already on, and out of the outer build of a multi-targeting project.
+  -->
+  <Target Name="_RoutebaseGenerateOpenApiDocuments"
+          BeforeTargets="Build"
+          Condition=" '$(RoutebaseGenerateOpenApiOnBuild)' == 'true' AND '$(_OpenApiDocumentsCache)' != '' AND '$(OpenApiGenerateDocuments)' == 'true' AND '$(OpenApiGenerateDocumentsOnBuild)' != 'true' AND '$(TargetFramework)' != '' "
+          DependsOnTargets="GenerateOpenApiDocuments" />
+
+  <!-- One YAML per generated JSON document. Also runs when generation was up to date; the tool leaves an
+       unchanged YAML untouched. -->
+  <!-- The same call also checks the document for GET operations without a response body (RB1003). -->
+  <Target Name="RoutebaseProcessOpenApiDocuments"
+          AfterTargets="GenerateOpenApiDocuments"
+          Condition=" '$(RoutebaseOpenApiYaml)' == 'true' OR '$(RoutebaseResponseHint)' != 'false' ">
+    <PropertyGroup>
+      <_RbOpenApiFileList>$(_OpenApiDocumentsCache)</_RbOpenApiFileList>
+      <_RbOpenApiFileList Condition=" '$(_RbOpenApiFileList)' == '' ">$(BaseIntermediateOutputPath)$(MSBuildProjectName).OpenApiFiles.cache</_RbOpenApiFileList>
+    </PropertyGroup>
+    <ReadLinesFromFile File="$(_RbOpenApiFileList)" Condition="Exists('$(_RbOpenApiFileList)')">
+      <Output TaskParameter="Lines" ItemName="_RbOpenApiDocument" />
+    </ReadLinesFromFile>
+    <!-- Exec turns the tool's canonical "file(1,1): warning RB....: text" lines into MSBuild warnings. -->
+    <RoutebaseExec Command="&quot;$(_RbDotnet)&quot; &quot;$(_RbOpenApiToolPath)&quot; &quot;%(_RbOpenApiDocument.FullPath)&quot; --yaml $(RoutebaseOpenApiYaml) --response-hint $(RoutebaseResponseHint)"
+                   Condition=" '@(_RbOpenApiDocument)' != '' AND '%(_RbOpenApiDocument.Extension)' == '.json' "
+                   StandardOutputImportance="normal" />
+  </Target>
+
+  <!-- The API reference shows the build-time document by default, so the JSON files go into the
+       output next to the app (routebase-openapi/), also when generation was up to date. -->
+  <Target Name="_RoutebaseCopyOpenApiDocuments"
+          AfterTargets="GenerateOpenApiDocuments"
+          Condition=" '$(RoutebaseCopyOpenApiDocuments)' == 'true' ">
+    <PropertyGroup>
+      <_RbCopyFileList>$(_OpenApiDocumentsCache)</_RbCopyFileList>
+      <_RbCopyFileList Condition=" '$(_RbCopyFileList)' == '' ">$(BaseIntermediateOutputPath)$(MSBuildProjectName).OpenApiFiles.cache</_RbCopyFileList>
+    </PropertyGroup>
+    <ReadLinesFromFile File="$(_RbCopyFileList)" Condition="Exists('$(_RbCopyFileList)')">
+      <Output TaskParameter="Lines" ItemName="_RbCopyLine" />
+    </ReadLinesFromFile>
+    <ItemGroup>
+      <_RbCopyDocument Include="@(_RbCopyLine)" Condition=" '%(Extension)' == '.json' " />
+      <!-- The folder mirrors the current list. A document renamed or removed in the app stayed
+           here, the page showed it as the default (shortest name) and publish shipped it. Only with a
+           file list, so a build that generated nothing never empties the folder. -->
+      <_RbCopyTarget Include="@(_RbCopyDocument->'$(OutDir)routebase-openapi/%(Filename)%(Extension)')" />
+      <_RbCopyExisting Include="$(OutDir)routebase-openapi/*.json" Condition="Exists('$(_RbCopyFileList)')" />
+      <_RbCopyStale Include="@(_RbCopyExisting)" Exclude="@(_RbCopyTarget)" />
+    </ItemGroup>
+    <Delete Files="@(_RbCopyStale)" Condition=" '@(_RbCopyStale)' != '' " />
+    <Copy SourceFiles="@(_RbCopyDocument)"
+          Condition=" '@(_RbCopyDocument)' != '' "
+          DestinationFolder="$(OutDir)routebase-openapi"
+          SkipUnchangedFiles="true" />
+  </Target>
+
+  <!-- Dotnet clean removes the copies too. They are written after IncrementalClean (generation
+       runs before Build, after CoreBuild), so FileWrites would come too late for the clean list. -->
+  <Target Name="_RoutebaseCleanOpenApiDocuments" AfterTargets="Clean">
+    <RemoveDir Directories="$(OutDir)routebase-openapi" Condition="Exists('$(OutDir)routebase-openapi')" />
+  </Target>
+
+  <!--
+    Push every linked document into the draft of its spec (same REST call as `routebase spec
+    push`). One tool call per RoutebaseSpecLink; the tool picks the document file, decides between push,
+    preview and nothing, and reports through canonical warning lines. A failed push does not fail the
+    build unless RoutebasePushFailOnError is true. The one exception: a push Routebase refused
+    for its breaking changes (RB1111) is an error unless RoutebasePushOnBreaking says Warning.
+  -->
+  <Target Name="RoutebasePushOpenApiDocuments"
+          AfterTargets="GenerateOpenApiDocuments"
+          Condition=" '@(RoutebaseSpecLink)' != '' AND '$(RoutebasePush)' != 'Never' ">
+    <PropertyGroup>
+      <_RbPushFileList>$(_OpenApiDocumentsCache)</_RbPushFileList>
+      <_RbPushFileList Condition=" '$(_RbPushFileList)' == '' ">$(BaseIntermediateOutputPath)$(MSBuildProjectName).OpenApiFiles.cache</_RbPushFileList>
+      <_RbPushArgs>--file-list &quot;$(_RbPushFileList)&quot; --project-name &quot;$(MSBuildProjectName)&quot; --project-file &quot;$(MSBuildProjectFullPath)&quot; --project &quot;$(RoutebaseProject)&quot; --mode &quot;$(RoutebasePush)&quot; --state-dir &quot;$(BaseIntermediateOutputPath)routebase-push&quot;</_RbPushArgs>
+      <_RbPushArgs Condition=" '$(RoutebaseBaseUrl)' != '' ">$(_RbPushArgs) --base-url &quot;$(RoutebaseBaseUrl)&quot;</_RbPushArgs>
+      <_RbPushArgs Condition=" '$(RoutebaseRegion)' != '' ">$(_RbPushArgs) --region &quot;$(RoutebaseRegion)&quot;</_RbPushArgs>
+      <_RbPushArgs Condition=" '$(RoutebasePushBranch)' != '' ">$(_RbPushArgs) --push-branch &quot;$(RoutebasePushBranch)&quot;</_RbPushArgs>
+      <_RbPushArgs Condition=" '$(RoutebasePushOverwrite)' == 'true' ">$(_RbPushArgs) --overwrite true</_RbPushArgs>
+      <_RbPushArgs Condition=" '$(RoutebaseFoldersFromTags)' == 'true' ">$(_RbPushArgs) --folders-from-tags true</_RbPushArgs>
+      <_RbPushArgs Condition=" '$(RoutebasePushFailOnError)' == 'true' ">$(_RbPushArgs) --fail-on-error true</_RbPushArgs>
+      <_RbPushArgs Condition=" '$(RoutebasePushOnBreaking)' != '' ">$(_RbPushArgs) --on-breaking &quot;$(RoutebasePushOnBreaking)&quot;</_RbPushArgs>
+      <_RbPushArgs Condition=" '$(RoutebaseRating)' == 'false' ">$(_RbPushArgs) --rating false</_RbPushArgs>
+      <!-- On Windows Exec runs the command from a .cmd file, where %NAME% is expanded and a
+           lone % is dropped, also inside quotes; measured with RoutebaseIgnoreDocument "x%USERNAME%y".
+           Doubled, every % reaches the tool as written. Linux and macOS keep the command as it is.
+           A literal % is %25 in a property function (MSBuild unescapes the arguments once). -->
+      <_RbDoublePercent Condition=" $([MSBuild]::IsOSPlatform('Windows')) ">true</_RbDoublePercent>
+      <_RbPushArgs Condition=" '$(_RbDoublePercent)' == 'true' ">$(_RbPushArgs.Replace('%25', '%25%25'))</_RbPushArgs>
+    </PropertyGroup>
+    <!-- The spec name goes through an item function, which takes any character; the document name needs
+         a quoted argument, and the double quote is the one character that breaks the command anyway. -->
+    <ItemGroup>
+      <_RbPushLink Include="@(RoutebaseSpecLink)" Condition=" '$(_RbDoublePercent)' != 'true' " />
+      <_RbPushLink Include="@(RoutebaseSpecLink->Replace('%25', '%25%25'))" Condition=" '$(_RbDoublePercent)' == 'true' " />
+      <_RbPushLink Condition=" '$(_RbDoublePercent)' == 'true' ">
+        <Document>$([System.String]::Copy("%(_RbPushLink.Document)").Replace('%25', '%25%25'))</Document>
+      </_RbPushLink>
+    </ItemGroup>
+    <!-- EchoOff, because an error line of the tool (RB1111, or a failure with
+         RoutebasePushFailOnError) was followed by MSB3073 "The command ... exited with code -1", which
+         repeated the whole command line with its paths (measured with SDK 10.0.102). RoutebaseExec
+         leaves MSB3073 out after an error line of the tool; EchoOff stays for a tool that fails without
+         one, whose MSB3073 reads "The command "..." exited with code ...". -->
+    <RoutebaseExec Command="&quot;$(_RbDotnet)&quot; &quot;$(_RbOpenApiToolPath)&quot; push $(_RbPushArgs) --spec &quot;%(_RbPushLink.Identity)&quot; --document &quot;%(_RbPushLink.Document)&quot; --line &quot;%(_RbPushLink.Line)&quot;"
+                   StandardOutputImportance="high" EchoOff="true" />
+  </Target>
+
+  <!--
+    A linked build pushes only the documents its links name, so a document a new
+    module adds would be skipped without a word. One tool call per build warns RB1108 for every generated
+    document that neither a RoutebaseSpecLink nor a RoutebaseIgnoreDocument covers. The lists go into
+    properties first, because an item transform inside a property function is not expanded in a
+    target; the brackets keep the empty default document apart from no entry.
+  -->
+  <Target Name="_RoutebaseCheckUnlinkedDocuments"
+          AfterTargets="GenerateOpenApiDocuments"
+          Condition=" '@(RoutebaseSpecLink)' != '' AND '$(RoutebasePush)' != 'Never' ">
+    <PropertyGroup>
+      <_RbLinksFileList>$(_OpenApiDocumentsCache)</_RbLinksFileList>
+      <_RbLinksFileList Condition=" '$(_RbLinksFileList)' == '' ">$(BaseIntermediateOutputPath)$(MSBuildProjectName).OpenApiFiles.cache</_RbLinksFileList>
+      <_RbLinkedDocuments>@(RoutebaseSpecLink->'[%(Document)]')</_RbLinkedDocuments>
+      <_RbIgnoredDocuments>@(RoutebaseIgnoreDocument->'[%(Identity)]')</_RbIgnoredDocuments>
+      <!-- The % of the project file's values doubled on Windows, see RoutebasePushOpenApiDocuments. -->
+      <_RbLinkedDocuments Condition=" $([MSBuild]::IsOSPlatform('Windows')) ">$(_RbLinkedDocuments.Replace('%25', '%25%25'))</_RbLinkedDocuments>
+      <_RbIgnoredDocuments Condition=" $([MSBuild]::IsOSPlatform('Windows')) ">$(_RbIgnoredDocuments.Replace('%25', '%25%25'))</_RbIgnoredDocuments>
+    </PropertyGroup>
+    <RoutebaseExec Command="&quot;$(_RbDotnet)&quot; &quot;$(_RbOpenApiToolPath)&quot; links --file-list &quot;$(_RbLinksFileList)&quot; --project-name &quot;$(MSBuildProjectName)&quot; --project-file &quot;$(MSBuildProjectFullPath)&quot; --linked &quot;$(_RbLinkedDocuments)&quot; --ignored &quot;$(_RbIgnoredDocuments)&quot;"
+                   StandardOutputImportance="normal" />
+  </Target>
+
+  <!--
+    A local build of a project that is not linked to Routebase says once what linking
+    brings, as a warning because the .NET 10 terminal logger hides messages. Never in CI, never
+    again after the marker in obj/ exists, never with RoutebaseHint=false. Never in a container
+    build either (DOTNET_RUNNING_IN_CONTAINER, set by Microsoft's SDK images), because obj/ is fresh there
+    and the hint would repeat on every image build. The CI variables are the ones the push reads
+    (PushModeResolver.CiVariables), CircleCI, Bitbucket Pipelines, AppVeyor and Travis included. The link opens the
+    connect page of the app, the one the Routebase menu of the API reference opens, without a document:
+    it asks for the file and then goes the same way (sign in or sign up, review, result, the lines for
+    the project file). The document itself never leaves the machine here. Until 2026-11-20 the
+    link was /signup?import=file, which ended in the import dialog without those lines and sent
+    a signed-in user to the dashboard.
+  -->
+  <Target Name="_RoutebaseLinkHint"
+          AfterTargets="GenerateOpenApiDocuments"
+          Condition=" '@(RoutebaseSpecLink)' == '' AND '$(RoutebaseHint)' != 'false' AND '$(CI)' != 'true' AND '$(CI)' != '1' AND '$(GITHUB_ACTIONS)' == '' AND '$(TF_BUILD)' == '' AND '$(GITLAB_CI)' == '' AND '$(JENKINS_URL)' == '' AND '$(BUILDKITE)' == '' AND '$(CIRCLECI)' == '' AND '$(BITBUCKET_BUILD_NUMBER)' == '' AND '$(APPVEYOR)' == '' AND '$(TRAVIS)' == '' AND '$(DOTNET_RUNNING_IN_CONTAINER)' != 'true' AND !Exists('$(BaseIntermediateOutputPath)routebase-hint.shown') ">
+    <PropertyGroup>
+      <_RbHintFileList>$(_OpenApiDocumentsCache)</_RbHintFileList>
+      <_RbHintFileList Condition=" '$(_RbHintFileList)' == '' ">$(BaseIntermediateOutputPath)$(MSBuildProjectName).OpenApiFiles.cache</_RbHintFileList>
+    </PropertyGroup>
+    <ReadLinesFromFile File="$(_RbHintFileList)" Condition="Exists('$(_RbHintFileList)')">
+      <Output TaskParameter="Lines" ItemName="_RbHintLine" />
+    </ReadLinesFromFile>
+    <ItemGroup>
+      <_RbHintJson Include="@(_RbHintLine)" Condition=" '%(Extension)' == '.json' " />
+    </ItemGroup>
+    <PropertyGroup>
+      <_RbHintJsonList>@(_RbHintJson->'%(FullPath)')</_RbHintJsonList>
+      <_RbHintDocument>$(_RbHintJsonList.Split(';')[0])</_RbHintDocument>
+      <_RbHintFile>$([System.IO.Path]::GetFileName('$(_RbHintDocument)'))</_RbHintFile>
+      <!-- A project named "My Api" put "file=My Api.json" into the link. System.Uri is not
+           available to property functions (MSB4212), so the characters that end or change a query value
+           are encoded by hand, % first. MSBuild unescapes %XX once, hence %2520 for %20. -->
+      <_RbHintFileQuery>$(_RbHintFile.Replace('%25', '%2525').Replace(' ', '%2520').Replace('&amp;', '%2526').Replace('#', '%2523').Replace('+', '%252B'))</_RbHintFileQuery>
+    </PropertyGroup>
+    <Warning Code="RB1107"
+             File="$(_RbHintDocument)"
+             Condition=" '$(_RbHintDocument)' != '' "
+             Text="Link this API to Routebase to see its rating and style-guide report on every build. Open https://app.routebase.dev/connect/aspnetcore?intent=sync&amp;file=$(_RbHintFileQuery)&amp;utm_source=routebase-aspnetcore&amp;utm_medium=build and choose $(_RbHintFile). Set RoutebaseHint to false to hide this." />
+    <Touch Files="$(BaseIntermediateOutputPath)routebase-hint.shown" AlwaysCreate="true" Condition=" '$(_RbHintDocument)' != '' " />
+  </Target>
+
+  <!-- Publish takes the copied documents along. Build runs before this, so they exist by then. -->
+  <Target Name="_RoutebasePublishOpenApiDocuments"
+          BeforeTargets="ComputeResolvedFilesToPublishList"
+          Condition=" '$(RoutebaseCopyOpenApiDocuments)' == 'true' ">
+    <ItemGroup>
+      <_RbPublishDocument Include="$(OutDir)routebase-openapi/*.json" />
+      <ResolvedFileToPublish Include="@(_RbPublishDocument)"
+                             RelativePath="routebase-openapi/%(Filename)%(Extension)"
+                             CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+</Project>

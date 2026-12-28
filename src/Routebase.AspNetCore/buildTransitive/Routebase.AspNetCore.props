@@ -1,0 +1,45 @@
+<Project>
+  <!-- Switches of Routebase.AspNetCore. Set them in the project file to change the default. -->
+  <PropertyGroup>
+    <!-- Generate the OpenAPI document on every build, also where Swashbuckle and NSwag switch
+         Microsoft.Extensions.ApiDescription.Server's own on-build generation off. -->
+    <RoutebaseGenerateOpenApiOnBuild Condition=" '$(RoutebaseGenerateOpenApiOnBuild)' == '' ">true</RoutebaseGenerateOpenApiOnBuild>
+    <!-- Write a YAML copy next to every generated JSON document. -->
+    <RoutebaseOpenApiYaml Condition=" '$(RoutebaseOpenApiYaml)' == '' ">true</RoutebaseOpenApiYaml>
+    <!-- Copy the generated JSON documents into the build and publish output (routebase-openapi/),
+         where MapRoutebaseApiReference() finds them without a runtime document route. -->
+    <RoutebaseCopyOpenApiDocuments Condition=" '$(RoutebaseCopyOpenApiDocuments)' == '' ">true</RoutebaseCopyOpenApiDocuments>
+    <!-- Push linked documents (RoutebaseSpecLink items) into Routebase. Auto pushes in CI from
+         the default branch and previews on other branches, pull requests, tags and locally
+         when the document changed; Always pushes on every build; Never does nothing. A build is CI with
+         CI=true or on GitHub Actions, Azure DevOps, GitLab, Jenkins, Buildkite, CircleCI, Bitbucket
+         Pipelines, AppVeyor and Travis. The default branch comes from the CI where it names
+         one, else main or master; RoutebasePushBranch names it explicitly.
+         The API key comes only from the environment variable ROUTEBASE_API_KEY.
+         Auto and Always push a document into a target once; a build whose document is unchanged
+         since the last push from this build folder (obj/routebase-push) pushes nothing. -->
+    <RoutebasePush Condition=" '$(RoutebasePush)' == '' ">Auto</RoutebasePush>
+    <!-- What a push does when the document has breaking changes against the draft of the spec.
+         Error (default) and Warning ask Routebase to refuse the push, so the spec stays as it is until
+         someone decides in Routebase or the code matches the contract again; the build reports RB1111 as
+         an error or as a warning. Accept takes the breaking changes on purpose, meant for a single run
+         (-p:RoutebasePushOnBreaking=Accept), not for the project file. A preview pushes nothing and
+         names the breaking changes with RB1106. -->
+    <RoutebasePushOnBreaking Condition=" '$(RoutebasePushOnBreaking)' == '' ">Error</RoutebasePushOnBreaking>
+    <!-- A linked build warns RB1108 for every generated document no RoutebaseSpecLink pushes.
+         Keep one out on purpose with an item per document: <RoutebaseIgnoreDocument Include="internal" />,
+         or the file name without .json for the default document. -->
+    <!-- After a push, show the API rating and the style-guide report of the draft as warnings. -->
+    <RoutebaseRating Condition=" '$(RoutebaseRating)' == '' ">true</RoutebaseRating>
+    <!-- Once per project, a local build without RoutebaseSpecLink names what linking
+         brings and links to the connect page of the app, which asks for the document. -->
+    <RoutebaseHint Condition=" '$(RoutebaseHint)' == '' ">true</RoutebaseHint>
+    <!-- Warn (RB1003) when GET operations describe no response body, most likely because their
+         handlers return untyped IResult (only GET counts). -->
+    <RoutebaseResponseHint Condition=" '$(RoutebaseResponseHint)' == '' ">true</RoutebaseResponseHint>
+    <!-- Infer the responses of minimal API handlers that return untyped IResult from their
+         Results calls, and add them to the OpenAPI document without a code change. Off by itself where
+         Microsoft's Request Delegate Generator runs (PublishAot, trimming). -->
+    <RoutebaseInferResponses Condition=" '$(RoutebaseInferResponses)' == '' ">true</RoutebaseInferResponses>
+  </PropertyGroup>
+</Project>

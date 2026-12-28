@@ -1,0 +1,205 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The NuGet package Routebase.AspNetCore. The build-time half: after every build the
+    OpenAPI document exists as JSON (Microsoft.Extensions.ApiDescription.Server) and as YAML (our tool,
+    run out of process). The runtime half (MapRoutebaseApiReference) serves the page.
+
+    Hard rule: the package adds NO runtime dependency to the customer's
+    app. Only the shared framework is referenced; the tool and its YamlDotNet ship under tools/ and run in
+    their own process. The one package dependency is Microsoft.Extensions.ApiDescription.Server
+    (see below), which holds build/ and tools/ only.
+  -->
+  <PropertyGroup>
+    <!-- net10.0 in every build, net10.0 and net11.0 while packing. NuGet writes one
+         dependency group for each framework a project builds for, and the package needs two: a .NET 11
+         app must get the 11.x release of Microsoft.Extensions.ApiDescription.Server, because a 10.x
+         release holds tools/net10.0 only and the build of a .NET 11 app fails with it.
+         Only while packing: the tests reference this project, and with two frameworks in every build
+         they would need the .NET 11 SDK too. So `dotnet pack` needs the .NET 11 SDK. -->
+    <TargetFramework Condition=" '$(_IsPacking)' != 'true' ">net10.0</TargetFramework>
+    <TargetFrameworks Condition=" '$(_IsPacking)' == 'true' ">net10.0;net11.0</TargetFrameworks>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Routebase.AspNetCore</RootNamespace>
+    <PackageId>Routebase.AspNetCore</PackageId>
+    <!-- aspnetcore-release.yml overrides this from the `aspnetcore-v*` tag. Never push a
+         local pack by hand. 1.0.0 is the first release: from then on the MSBuild
+         switches and the RB codes are a contract, a change to them is a major version. -->
+    <Version>0.0.0-ci</Version>
+    <Authors>Routebase GmbH</Authors>
+    <Company>Routebase GmbH</Company>
+    <Product>Routebase for ASP.NET Core</Product>
+    <Copyright>Copyright © 2026 Routebase GmbH</Copyright>
+    <!-- The wording is a product decision: do not change it in passing. -->
+    <Description>Stop the OpenAPI document of your ASP.NET Core API from drifting away from the code. Every build writes it as JSON and YAML, and your app serves a beautiful interactive API reference for it. Connected to Routebase, the same build lints and rates the API, sets up a mock server and smoke tests, and fails when a change breaks the contract. It works with Microsoft.AspNetCore.OpenApi, Swashbuckle and NSwag.</Description>
+    <!-- Tags count in nuget.org search ("Package authoring best practices", read 2026-11-30).
+         Swashbuckle and NSwag are tags because the package works
+         with them (see Description); names of tools it does not work with stay out. -->
+    <PackageTags>routebase;openapi;aspnetcore;swagger;swashbuckle;nswag;yaml;api-reference;api-documentation;msbuild;lint;mock-server</PackageTags>
+    <PackageProjectUrl>https://routebase.dev</PackageProjectUrl>
+    <!-- The package names no repository. The SDK would still write <repository type="git" commit="…" />
+         from the checkout; without the source control query the nuspec has no repository element at all
+         (EnableSourceLink=false keeps the element, this switch removes it). The assembly's informational
+         version loses its commit suffix with it. -->
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <!-- The 512x512 Routebase mark. -->
+    <PackageIcon>icon.png</PackageIcon>
+    <!-- The portal URL comes from the guide's title, not its file name (GuideLinkDriftTests). -->
+    <PackageReleaseNotes>https://docs.routebase.dev/routebase-for-aspnet-core/</PackageReleaseNotes>
+    <!-- NU5100: the tool's DLLs sit under tools/ on purpose (not lib/), they are run, never referenced. -->
+    <NoWarn>$(NoWarn);NU5100</NoWarn>
+    <!-- lib/net10.0/Routebase.AspNetCore.xml, so the IDE shows the comments of the public API. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- This assembly runs inside the customer's app, also a Native AOT one, so the trim and
+         AOT analyzers check it on every build. A call that needs reflection (IL2026) or runtime code
+         generation (IL3050) is an error here: as a warning it went unseen, and the AOT publish of a
+         customer's app reported IL2104 and IL3053 against this assembly. -->
+    <IsAotCompatible>true</IsAotCompatible>
+    <WarningsAsErrors>$(WarningsAsErrors);IL2026;IL3050</WarningsAsErrors>
+    <!-- While packing, this project references Microsoft.Extensions.ApiDescription.Server,
+         whose targets would otherwise try to write an OpenAPI document for this class library. -->
+    <OpenApiGenerateDocuments>false</OpenApiGenerateDocuments>
+    <_RbToolProject>$(MSBuildThisFileDirectory)../Routebase.AspNetCore.Tool/Routebase.AspNetCore.Tool.csproj</_RbToolProject>
+    <_RbToolPublishDir>$(BaseIntermediateOutputPath)rb-openapi-publish/</_RbToolPublishDir>
+    <!-- The API reference page, built by `npm run build:apiref` (src/frontend/vite.config.apiref.ts). -->
+    <_RbFrontendDir>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../frontend'))/</_RbFrontendDir>
+    <_RbApiRefDist>$(_RbFrontendDir)dist-apiref/</_RbApiRefDist>
+    <!-- The same files gzip-compressed (scripts/gzip-apiref.mjs), which is what gets embedded. -->
+    <_RbApiRefGz>$(_RbFrontendDir)dist-apiref-gz/</_RbApiRefGz>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <!--
+    The one package dependency, so that the customer installs this package alone.
+    Microsoft.Extensions.ApiDescription.Server writes the JSON on build. It holds build/ and tools/ only
+    (no lib/, no buildTransitive/), so nothing of it reaches the app's output.
+    PrivateAssets="none" is what lets its build/ files reach the app: the nuspec then says include="All".
+    With the default, NuGet excludes the build assets of a dependency (exclude="Build,Analyzers") and
+    its targets are never imported, as a test build showed. Measured on 2026-11-25 with a probe
+    package on 10.0.15; Swashbuckle.AspNetCore declares the same dependency the same way.
+    Only while packing: Routebase.Tests references this project, and an unconditional reference would
+    carry Microsoft's targets into the test project and start the generation there.
+    The version differs per framework, 10.0.0 for net10.0 and 11.0.0 for net11.0, and
+    sits in Directory.Packages.props. The nuspec then has one dependency group for each.
+  -->
+  <ItemGroup Condition=" '$(_IsPacking)' == 'true' ">
+    <PackageReference Include="Microsoft.Extensions.ApiDescription.Server" PrivateAssets="none" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Routebase.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="" />
+    <None Include="icon.png" Pack="true" PackagePath="" />
+    <!-- The license text next to PackageLicenseExpression, for anyone who reads the package itself. -->
+    <None Include="LICENSE.txt" Pack="true" PackagePath="" />
+    <!-- NuGet imports only buildTransitive/ for a package reference (measured), so the
+         targets live there and nowhere else. -->
+    <None Include="buildTransitive/Routebase.AspNetCore.props" Pack="true" PackagePath="buildTransitive/" />
+    <None Include="buildTransitive/Routebase.AspNetCore.targets" Pack="true" PackagePath="buildTransitive/" />
+    <!-- The targets add it to EditorConfigFiles in the editor's design-time build only. -->
+    <None Include="buildTransitive/Routebase.AspNetCore.DesignTime.globalconfig" Pack="true" PackagePath="buildTransitive/" />
+  </ItemGroup>
+
+  <!--
+    The page files are embedded as rbui/<path>. A pack builds the frontend bundle first, so the
+    package always carries the current page; a plain build (CI, tests) needs no Node and embeds whatever
+    dist-apiref-gz/ holds, possibly only index.html.
+    Every page file except index.html is embedded gzip-compressed as rbui/<path>.gz (6.8 MB DLL
+    before); the endpoint sends it as is to browsers that accept gzip and unpacks it for the rest.
+    A pack builds two frameworks, so the bundle is built once in the outer build, before the
+    builds per framework start. Hooked on BeforeBuild it ran once per framework, in parallel and into
+    the same folder. The embedding below still runs per framework, each DLL carries the page.
+    The public source repository carries the finished bundle and not the sources of the page, so there
+    is no package.json and nothing to build. _RbRequireApiReference still checks that the bundle is there.
+  -->
+  <Target Name="_RbBuildApiReference" BeforeTargets="DispatchToInnerBuilds" Condition=" '$(_IsPacking)' == 'true' AND Exists('$(_RbFrontendDir)package.json') ">
+    <Error Condition="!Exists('$(_RbFrontendDir)node_modules')"
+           Text="Routebase.AspNetCore: packing builds the API reference page, which needs the frontend dependencies. Run `npm ci` in $(_RbFrontendDir) first." />
+    <Exec Command="npm run build:apiref" WorkingDirectory="$(_RbFrontendDir)" />
+  </Target>
+
+  <Target Name="_RbEmbedApiReference" BeforeTargets="PrepareForBuild">
+    <ItemGroup>
+      <EmbeddedResource Include="ui/index.html" LogicalName="rbui/index.html" WithCulture="false" />
+      <_RbApiRefFile Include="$(_RbApiRefGz)**/*.gz" />
+      <EmbeddedResource Include="@(_RbApiRefFile)" LogicalName="rbui/$([System.String]::Copy('%(RecursiveDir)').Replace('\', '/'))%(Filename)%(Extension)" WithCulture="false" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="_RbRequireApiReference" BeforeTargets="GenerateNuspec">
+    <Error Condition="!Exists('$(_RbApiRefGz)apiref.js.gz')"
+           Text="Routebase.AspNetCore: $(_RbApiRefGz)apiref.js.gz is missing, the package would ship without its API reference page." />
+    <Error Condition="!Exists('$(_RbApiRefDist)THIRD-PARTY-NOTICES.txt')"
+           Text="Routebase.AspNetCore: $(_RbApiRefDist)THIRD-PARTY-NOTICES.txt is missing, the package would ship third-party code without its license notices." />
+  </Target>
+
+  <!--
+    The package redistributes YamlDotNet (tools/), some 200 npm packages (the page bundle) and
+    an OFL font, so it carries their license notices. `npm run build:apiref` writes the file from the
+    module graph of the bundle plus third-party/supplement.json (src/frontend/scripts/apiref-notices.ts)
+    and fails when a bundled component has no license text. It ships twice: at the package root here,
+    and embedded as rbui/THIRD-PARTY-NOTICES.txt.gz with the page files, because only the DLL reaches
+    the customer's app and its browser.
+  -->
+  <Target Name="_RbPackThirdPartyNotices" BeforeTargets="_GetPackageFiles">
+    <ItemGroup>
+      <None Include="$(_RbApiRefDist)THIRD-PARTY-NOTICES.txt" Pack="true" PackagePath="" />
+    </ItemGroup>
+  </Target>
+
+  <!-- The response inference generator, the RBA analyzers and their code fixes, packed under
+       analyzers/dotnet/cs/ where the compiler and the IDE load them. Built here like the tool, not
+       referenced, so pack never turns them into a dependency of the customer's app. -->
+  <PropertyGroup>
+    <_RbAnalyzersProject>$(MSBuildThisFileDirectory)../Routebase.AspNetCore.Analyzers/Routebase.AspNetCore.Analyzers.csproj</_RbAnalyzersProject>
+    <_RbCodeFixesProject>$(MSBuildThisFileDirectory)../Routebase.AspNetCore.CodeFixes/Routebase.AspNetCore.CodeFixes.csproj</_RbCodeFixesProject>
+  </PropertyGroup>
+
+  <Target Name="_RbBuildAnalyzers" BeforeTargets="_GetPackageFiles">
+    <MSBuild Projects="$(_RbCodeFixesProject)" Targets="Restore" Properties="Configuration=$(Configuration)" />
+    <MSBuild Projects="$(_RbAnalyzersProject);$(_RbCodeFixesProject)" Targets="Build" Properties="Configuration=$(Configuration);_RbRestored=true">
+      <Output TaskParameter="TargetOutputs" ItemName="_RbAnalyzerAssembly" />
+    </MSBuild>
+    <ItemGroup>
+      <None Include="@(_RbAnalyzerAssembly)" Pack="true" PackagePath="analyzers/dotnet/cs/" />
+    </ItemGroup>
+  </Target>
+
+  <!-- The MSBuild task the targets run the tool with, packed under tasks/netstandard2.0/. Built
+       here like the analyzers, not referenced, so pack never turns it into a dependency of the app. -->
+  <PropertyGroup>
+    <_RbTasksProject>$(MSBuildThisFileDirectory)../Routebase.AspNetCore.Tasks/Routebase.AspNetCore.Tasks.csproj</_RbTasksProject>
+  </PropertyGroup>
+
+  <Target Name="_RbBuildTasks" BeforeTargets="_GetPackageFiles">
+    <MSBuild Projects="$(_RbTasksProject)" Targets="Restore" Properties="Configuration=$(Configuration)" />
+    <MSBuild Projects="$(_RbTasksProject)" Targets="Build" Properties="Configuration=$(Configuration);_RbRestored=true">
+      <Output TaskParameter="TargetOutputs" ItemName="_RbTaskAssembly" />
+    </MSBuild>
+    <ItemGroup>
+      <None Include="@(_RbTaskAssembly)" Pack="true" PackagePath="tasks/netstandard2.0/" />
+    </ItemGroup>
+  </Target>
+
+  <!-- Publish the tool (framework-dependent) and pack it under tools/rb-openapi/. It is not a package
+       dependency and not a referenced assembly. -->
+  <Target Name="_RbPublishTool" BeforeTargets="_GetPackageFiles">
+    <MSBuild Projects="$(_RbToolProject)" Targets="Restore" Properties="Configuration=$(Configuration)" />
+    <MSBuild Projects="$(_RbToolProject)" Targets="Publish" Properties="Configuration=$(Configuration);PublishDir=$([System.IO.Path]::GetFullPath('$(_RbToolPublishDir)'));SelfContained=false;UseAppHost=false;_RbRestored=true" />
+    <ItemGroup>
+      <_RbToolFiles Include="$(_RbToolPublishDir)**/*" Exclude="$(_RbToolPublishDir)**/*.pdb" />
+      <!-- A folder PackagePath: NuGet appends %(RecursiveDir) itself (adding it here doubled the folders). -->
+      <None Include="@(_RbToolFiles)" Pack="true" PackagePath="tools/rb-openapi/" />
+    </ItemGroup>
+  </Target>
+
+</Project>

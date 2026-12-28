@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Routebase API connection and the spec push, shared by the
+    build tool of the NuGet package Routebase.AspNetCore (MIT) and by the Routebase CLI. Kept out of the CLI
+    so the MIT package carries no CLI code.
+    No NuGet dependencies; not packable on its own.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Routebase.ApiClient</RootNamespace>
+    <AssemblyName>Routebase.ApiClient</AssemblyName>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Routebase.Tests" />
+  </ItemGroup>
+
+</Project>

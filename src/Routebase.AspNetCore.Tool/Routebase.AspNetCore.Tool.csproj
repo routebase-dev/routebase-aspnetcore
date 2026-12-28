@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The build-time tool of the NuGet package Routebase.AspNetCore. The package targets run it
+    OUT OF PROCESS after Microsoft.Extensions.ApiDescription.Server has written the OpenAPI JSON, so its
+    dependencies never reach the customer's app or the MSBuild process. Not packable on
+    its own: Routebase.AspNetCore publishes it into tools/rb-openapi/ of its package.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Routebase.AspNetCore.Tool</RootNamespace>
+    <AssemblyName>rb-openapi</AssemblyName>
+    <IsPackable>false</IsPackable>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- Build messages are English; no satellite resource folders in the package. -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- A .NET 11 project builds with the .NET 11 SDK, often on a machine without the .NET 10
+         runtime. Without this the tool would not start there, because .NET does not roll forward across
+         major versions by default. Microsoft's own build-time tool does the same (dotnet-getdocument
+         11.0.0: rollForwardOnNoCandidateFx 2). -->
+    <RollForward>Major</RollForward>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="YamlDotNet" />
+  </ItemGroup>
+
+  <!-- The push uses the connection and the outcome rules of `routebase spec push`
+       from the shared MIT library Routebase.ApiClient, not from the CLI. Out of process, so nothing of
+       it reaches the customer's app. -->
+  <ItemGroup>
+    <ProjectReference Include="../Routebase.ApiClient/Routebase.ApiClient.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Routebase.Tests" />
+  </ItemGroup>
+
+</Project>

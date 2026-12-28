@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The name is fixed: the projects under src/ open their internals to the assembly Routebase.Tests. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <!-- The tests are short and nobody cancels them, so they pass CancellationToken.None. -->
+    <NoWarn>$(NoWarn);xUnit1051</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AwesomeAssertions" />
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" />
+    <!-- Named here because the testing packages below bring Roslyn 1.0 otherwise. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Analyzer.Testing" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.CodeFix.Testing" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Routebase.AspNetCore/Routebase.AspNetCore.csproj" />
+    <ProjectReference Include="../../src/Routebase.AspNetCore.Analyzers/Routebase.AspNetCore.Analyzers.csproj" />
+    <ProjectReference Include="../../src/Routebase.AspNetCore.CodeFixes/Routebase.AspNetCore.CodeFixes.csproj" />
+    <ProjectReference Include="../../src/Routebase.AspNetCore.Tool/Routebase.AspNetCore.Tool.csproj" />
+  </ItemGroup>
+
+</Project>

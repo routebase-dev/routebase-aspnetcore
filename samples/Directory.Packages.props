@@ -1,0 +1,6 @@
+<Project>
+  <!-- The samples name their package versions themselves, so each project file can be copied as it is. -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+</Project>

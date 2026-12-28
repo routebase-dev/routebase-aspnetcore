@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  test:
+    name: Build and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5.3.0
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+      - run: dotnet build Routebase.AspNetCore.slnx
+      - run: dotnet test tests/Routebase.Tests --no-build
+      - run: dotnet pack src/Routebase.AspNetCore -o dist
+
+  samples:
+    name: Sample ${{ matrix.sample }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        sample: [MinimalApi, Controllers, Swashbuckle, NSwag]
+    steps:
+      - uses: actions/checkout@v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5.3.0
+        with:
+          dotnet-version: 10.0.x
+      - name: Build and check the documents
+        working-directory: samples/${{ matrix.sample }}
+        run: |
+          dotnet build
+          test -s "obj/${{ matrix.sample }}.json"
+          grep -q '^openapi:' "obj/${{ matrix.sample }}.yaml"

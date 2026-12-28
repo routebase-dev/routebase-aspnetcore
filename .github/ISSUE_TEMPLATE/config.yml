@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Vulnerability
+    url: https://github.com/routebase-dev/routebase-aspnetcore/blob/main/SECURITY.md
+    about: Please report vulnerabilities by email.
+  - name: Question about the Routebase product
+    url: https://routebase.dev/support/
+    about: Accounts, plans and everything outside this package.

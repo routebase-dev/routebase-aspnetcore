@@ -1,0 +1,26 @@
+name: Release
+
+# The release of the package pushes the source of a version and its tag to this repository. The tag
+# starts this workflow, which turns it into a GitHub release.
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Create the GitHub release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" \
+            --notes "Routebase.AspNetCore $VERSION is on [nuget.org](https://www.nuget.org/packages/Routebase.AspNetCore/$VERSION). See the [release notes](https://docs.routebase.dev/release-notes/) for what changed."

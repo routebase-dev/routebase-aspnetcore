@@ -1,0 +1,212 @@
+{
+  "about": "E293-033: what the module graph of the API reference bundle cannot tell the notices generator (src/frontend/scripts/apiref-notices.ts). Every text under texts/ was read at the source named here on the date in 'checked'. The generator fails the pack when an entry no longer matches the bundle.",
+  "checked": "2026-11-21",
+  "licenseChoices": {
+    "dompurify": {
+      "use": "Apache-2.0",
+      "file": "LICENSE"
+    }
+  },
+  "licenseOverrides": {
+    "khroma": "MIT"
+  },
+  "tool": [
+    {
+      "name": "YamlDotNet",
+      "version": "18.1.2",
+      "license": "MIT",
+      "source": "https://github.com/aaubry/YamlDotNet/blob/96e95091cd4f554fe0e6b5adfdd78032aed87272/LICENSE.txt",
+      "text": "YamlDotNet.txt"
+    },
+    {
+      "name": "LibYAML",
+      "license": "MIT",
+      "source": "https://github.com/aaubry/YamlDotNet/blob/96e95091cd4f554fe0e6b5adfdd78032aed87272/LICENSE-libyaml",
+      "includedIn": "YamlDotNet",
+      "text": "LibYAML.txt"
+    }
+  ],
+  "fonts": [
+    {
+      "name": "Basement Grotesque Black",
+      "version": "1.201",
+      "license": "OFL-1.1",
+      "source": "https://github.com/basementstudio/basement-grotesque/blob/master/LICENSE.txt",
+      "sha256": "cdd3da7f2ec98e80fe4721d7d1029d48052d8dc5bf239f283e9160375b4fb291",
+      "text": "BasementGrotesque.txt"
+    }
+  ],
+  "missingLicenseFiles": [
+    {
+      "text": "radix-ui.txt",
+      "source": "https://github.com/radix-ui/primitives/blob/main/LICENSE",
+      "packages": [
+        "@radix-ui/number",
+        "@radix-ui/react-compose-refs",
+        "@radix-ui/react-context",
+        "@radix-ui/react-direction",
+        "@radix-ui/react-id",
+        "@radix-ui/react-use-callback-ref",
+        "@radix-ui/react-use-escape-keydown",
+        "@radix-ui/react-use-layout-effect",
+        "@radix-ui/react-use-previous",
+        "@radix-ui/react-use-size"
+      ]
+    },
+    {
+      "text": "react-remove-scroll-bar.txt",
+      "source": "https://github.com/theKashey/react-remove-scroll-bar/blob/master/LICENSE",
+      "packages": ["react-remove-scroll-bar"]
+    }
+  ],
+  "inlined": [
+    {
+      "host": "@mermaid-js/parser",
+      "name": "langium",
+      "versions": ["4.4.0"],
+      "license": "MIT",
+      "source": "https://www.npmjs.com/package/langium/v/4.4.0",
+      "text": "langium.txt"
+    },
+    {
+      "host": "@mermaid-js/parser",
+      "name": "chevrotain",
+      "versions": ["11.1.2"],
+      "license": "Apache-2.0",
+      "source": "https://www.npmjs.com/package/chevrotain/v/11.1.2",
+      "text": "chevrotain.txt"
+    },
+    {
+      "host": "@mermaid-js/parser",
+      "name": "@chevrotain/gast",
+      "versions": ["11.1.2"],
+      "license": "Apache-2.0",
+      "source": "https://www.npmjs.com/package/@chevrotain/gast/v/11.1.2",
+      "text": "chevrotain.txt"
+    },
+    {
+      "host": "@mermaid-js/parser",
+      "name": "@chevrotain/regexp-to-ast",
+      "versions": ["11.1.2"],
+      "license": "Apache-2.0",
+      "source": "https://www.npmjs.com/package/@chevrotain/regexp-to-ast/v/11.1.2",
+      "text": "chevrotain.txt"
+    },
+    {
+      "host": "@mermaid-js/parser",
+      "name": "@chevrotain/utils",
+      "versions": ["11.1.2"],
+      "license": "Apache-2.0",
+      "source": "https://www.npmjs.com/package/@chevrotain/utils/v/11.1.2",
+      "text": "chevrotain.txt"
+    },
+    {
+      "host": "@mermaid-js/parser",
+      "name": "chevrotain-allstar",
+      "versions": ["0.5.0"],
+      "license": "MIT",
+      "source": "https://www.npmjs.com/package/chevrotain-allstar/v/0.5.0",
+      "text": "chevrotain-allstar.txt"
+    },
+    {
+      "host": "@mermaid-js/parser",
+      "name": "vscode-jsonrpc",
+      "versions": ["9.0.3"],
+      "license": "MIT",
+      "source": "https://www.npmjs.com/package/vscode-jsonrpc/v/9.0.3",
+      "text": "vscode-languageserver-node.txt"
+    },
+    {
+      "host": "@mermaid-js/parser",
+      "name": "vscode-languageserver-protocol",
+      "versions": ["3.18.4"],
+      "license": "MIT",
+      "source": "https://www.npmjs.com/package/vscode-languageserver-protocol/v/3.18.4",
+      "text": "vscode-languageserver-node.txt"
+    },
+    {
+      "host": "@mermaid-js/parser",
+      "name": "vscode-languageserver-textdocument",
+      "versions": ["1.0.15"],
+      "license": "MIT",
+      "source": "https://www.npmjs.com/package/vscode-languageserver-textdocument/v/1.0.15",
+      "text": "vscode-languageserver-node.txt"
+    },
+    {
+      "host": "@mermaid-js/parser",
+      "name": "vscode-languageserver-types",
+      "versions": ["3.18.4"],
+      "license": "MIT",
+      "source": "https://www.npmjs.com/package/vscode-languageserver-types/v/3.18.4",
+      "text": "vscode-languageserver-node.txt"
+    },
+    {
+      "host": "@mermaid-js/parser",
+      "name": "path-browserify",
+      "license": "MIT",
+      "source": "https://www.npmjs.com/package/path-browserify/v/1.0.1",
+      "text": "path-browserify.txt"
+    },
+    {
+      "host": "@mermaid-js/parser",
+      "name": "vscode-uri",
+      "license": "MIT",
+      "source": "https://www.npmjs.com/package/vscode-uri/v/3.1.0",
+      "note": "A dependency of langium. Its sources appear in the source map as webpack://LIB/src/, without a package path.",
+      "text": "vscode-uri.txt"
+    },
+    {
+      "host": "mermaid",
+      "name": "js-yaml",
+      "versions": ["4.3.2"],
+      "license": "MIT",
+      "source": "https://www.npmjs.com/package/js-yaml/v/4.3.2",
+      "text": "js-yaml.txt"
+    },
+    {
+      "host": "mermaid",
+      "name": "fastdom",
+      "versions": ["1.0.12"],
+      "license": "MIT",
+      "source": "https://github.com/wilsonpage/fastdom/blob/master/README.md#license",
+      "note": "The package ships no license file. Its README carries the full MIT text, which is the text used here.",
+      "text": "fastdom.txt"
+    },
+    {
+      "host": "dompurify",
+      "name": "regenerator-runtime (Babel helper)",
+      "license": "MIT",
+      "source": "https://github.com/babel/babel/blob/main/packages/babel-helpers/LICENSE",
+      "note": "Named in the bundle's own notice: regenerator-runtime -- Copyright (c) 2014-present, Facebook, Inc. -- license (MIT)",
+      "text": "babel-helpers.txt"
+    },
+    {
+      "host": "cytoscape",
+      "name": "Promises/A+ thenable, Bezier curve generator, Runge-Kutta spring generator",
+      "license": "MIT",
+      "source": "https://www.npmjs.com/package/cytoscape",
+      "text": "cytoscape-embedded.txt"
+    },
+    {
+      "host": "layout-base",
+      "name": "JamaJS (singular value decomposition)",
+      "license": "Apache-2.0",
+      "source": "https://github.com/dragonfly-ai/JamaJS",
+      "text": "JamaJS.txt"
+    },
+    {
+      "host": "vfile",
+      "name": "path-browserify (derived code)",
+      "license": "MIT",
+      "source": "https://github.com/browserify/path-browserify",
+      "text": "path-browserify.txt"
+    },
+    {
+      "host": "vfile",
+      "name": "Node.js path module (derived code)",
+      "license": "MIT",
+      "source": "https://github.com/nodejs/node/blob/master/lib/path.js",
+      "text": "nodejs-path.txt"
+    }
+  ]
+}

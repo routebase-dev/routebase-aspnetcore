@@ -1,0 +1,13 @@
+{
+  "profiles": {
+    "Swashbuckle": {
+      "commandName": "Project",
+      "launchBrowser": true,
+      "launchUrl": "routebase",
+      "applicationUrl": "http://localhost:5103",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      }
+    }
+  }
+}

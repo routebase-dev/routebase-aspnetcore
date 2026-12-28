@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Routebase.ApiClient/Routebase.ApiClient.csproj" />
+    <Project Path="src/Routebase.AspNetCore/Routebase.AspNetCore.csproj" />
+    <Project Path="src/Routebase.AspNetCore.Analyzers/Routebase.AspNetCore.Analyzers.csproj" />
+    <Project Path="src/Routebase.AspNetCore.CodeFixes/Routebase.AspNetCore.CodeFixes.csproj" />
+    <Project Path="src/Routebase.AspNetCore.Tasks/Routebase.AspNetCore.Tasks.csproj" />
+    <Project Path="src/Routebase.AspNetCore.Tool/Routebase.AspNetCore.Tool.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Routebase.Tests/Routebase.Tests.csproj" />
+  </Folder>
+</Solution>
