@@ -38,10 +38,11 @@
          with them (see Description); names of tools it does not work with stay out. -->
     <PackageTags>routebase;openapi;aspnetcore;swagger;swashbuckle;nswag;yaml;api-reference;api-documentation;msbuild;lint;mock-server</PackageTags>
     <PackageProjectUrl>https://routebase.dev</PackageProjectUrl>
-    <!-- The package names no repository. The SDK would still write <repository type="git" commit="…" />
-         from the checkout; without the source control query the nuspec has no repository element at all
-         (EnableSourceLink=false keeps the element, this switch removes it). The assembly's informational
-         version loses its commit suffix with it. -->
+    <!-- The public source repository. The package is not built from a checkout of it, so the nuspec names
+         no commit: without the source control query the SDK adds none (EnableSourceLink=false would
+         keep it). The assembly's informational version loses its commit suffix with it. -->
+    <RepositoryUrl>https://github.com/routebase-dev/routebase-aspnetcore</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
     <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>

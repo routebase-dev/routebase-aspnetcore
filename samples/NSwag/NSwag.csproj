@@ -9,6 +9,9 @@
   <ItemGroup>
     <PackageReference Include="NSwag.AspNetCore" Version="14.*" />
     <PackageReference Include="Routebase.AspNetCore" Version="1.*" />
+    <!-- NSwag 14.8.0 brings YamlDotNet 16.3.0, which has a known vulnerability (GHSA-r5w3-c3gf-w53h).
+         This line raises it to the patched version. -->
+    <PackageReference Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
 
 </Project>

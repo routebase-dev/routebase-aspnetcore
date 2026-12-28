@@ -6,6 +6,8 @@ Connected to Routebase, the same build lints and rates the API, sets up a mock s
 tests, and fails when a change breaks the contract. It works with Microsoft.AspNetCore.OpenApi,
 Swashbuckle and NSwag.
 
+![The API reference that the app serves, with the endpoint "Get an order", its responses, a cURL request and the request playground](https://raw.githubusercontent.com/routebase-dev/routebase-aspnetcore/main/docs/api-reference.png)
+
 ## Getting started
 
 Add the package to your app:
@@ -76,6 +78,17 @@ A pull request build pushes nothing. With the key set, it previews what the push
 - For a connected build, an API key with `specs:read`, `specs:write` and `specs:delete`
 
 Writing the document and serving the reference need no Routebase account.
+
+## Samples
+
+Each sample is a small app that you can clone and run without a Routebase account:
+
+- [MinimalApi](https://github.com/routebase-dev/routebase-aspnetcore/tree/main/samples/MinimalApi) describes minimal APIs with
+  Microsoft.AspNetCore.OpenApi. The build reads the responses from the `Results` calls.
+- [Controllers](https://github.com/routebase-dev/routebase-aspnetcore/tree/main/samples/Controllers) describes controller actions with
+  Microsoft.AspNetCore.OpenApi.
+- [Swashbuckle](https://github.com/routebase-dev/routebase-aspnetcore/tree/main/samples/Swashbuckle) uses the package in an app with Swashbuckle.
+- [NSwag](https://github.com/routebase-dev/routebase-aspnetcore/tree/main/samples/NSwag) uses the package in an app with NSwag.
 
 ## Documentation
 
