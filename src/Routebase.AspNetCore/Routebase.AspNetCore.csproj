@@ -26,7 +26,7 @@
     <!-- aspnetcore-release.yml overrides this from the `aspnetcore-v*` tag. Never push a
          local pack by hand. 1.0.0 is the first release: from then on the MSBuild
          switches and the RB codes are a contract, a change to them is a major version. -->
-    <Version>0.0.0-ci</Version>
+    <Version>1.2.0</Version>
     <Authors>Routebase GmbH</Authors>
     <Company>Routebase GmbH</Company>
     <Product>Routebase for ASP.NET Core</Product>
