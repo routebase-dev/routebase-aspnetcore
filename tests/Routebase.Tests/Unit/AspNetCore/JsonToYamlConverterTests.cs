@@ -67,6 +67,8 @@ public class JsonToYamlConverterTests
     [InlineData("n")]
     [InlineData("null")]
     [InlineData("~")]
+    [InlineData("<<")]
+    [InlineData("=")]
     [InlineData("200")]
     [InlineData("-1")]
     [InlineData("1.0")]

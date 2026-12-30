@@ -23,15 +23,15 @@
     <Nullable>enable</Nullable>
     <RootNamespace>Routebase.AspNetCore</RootNamespace>
     <PackageId>Routebase.AspNetCore</PackageId>
-    <!-- aspnetcore-release.yml overrides this from the `aspnetcore-v*` tag. Never push a
-         local pack by hand. 1.0.0 is the first release: from then on the MSBuild
+    <!-- The release workflow sets this from its tag, and only that workflow publishes the
+         package. 1.0.0 is the first release: from then on the MSBuild
          switches and the RB codes are a contract, a change to them is a major version. -->
-    <Version>1.2.0</Version>
+    <Version>1.3.0</Version>
     <Authors>Routebase GmbH</Authors>
     <Company>Routebase GmbH</Company>
     <Product>Routebase for ASP.NET Core</Product>
     <Copyright>Copyright © 2026 Routebase GmbH</Copyright>
-    <!-- The wording is a product decision: do not change it in passing. -->
+    <!-- The same text opens README.md, so change both together. -->
     <Description>Stop the OpenAPI document of your ASP.NET Core API from drifting away from the code. Every build writes it as JSON and YAML, and your app serves a beautiful interactive API reference for it. Connected to Routebase, the same build lints and rates the API, sets up a mock server and smoke tests, and fails when a change breaks the contract. It works with Microsoft.AspNetCore.OpenApi, Swashbuckle and NSwag.</Description>
     <!-- Tags count in nuget.org search ("Package authoring best practices", read 2026-11-30).
          Swashbuckle and NSwag are tags because the package works
@@ -65,7 +65,7 @@
     <OpenApiGenerateDocuments>false</OpenApiGenerateDocuments>
     <_RbToolProject>$(MSBuildThisFileDirectory)../Routebase.AspNetCore.Tool/Routebase.AspNetCore.Tool.csproj</_RbToolProject>
     <_RbToolPublishDir>$(BaseIntermediateOutputPath)rb-openapi-publish/</_RbToolPublishDir>
-    <!-- The API reference page, built by `npm run build:apiref` (src/frontend/vite.config.apiref.ts). -->
+    <!-- The API reference page, built by `npm run build:apiref`. -->
     <_RbFrontendDir>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../frontend'))/</_RbFrontendDir>
     <_RbApiRefDist>$(_RbFrontendDir)dist-apiref/</_RbApiRefDist>
     <!-- The same files gzip-compressed (scripts/gzip-apiref.mjs), which is what gets embedded. -->
@@ -146,7 +146,7 @@
   <!--
     The package redistributes YamlDotNet (tools/), some 200 npm packages (the page bundle) and
     an OFL font, so it carries their license notices. `npm run build:apiref` writes the file from the
-    module graph of the bundle plus third-party/supplement.json (src/frontend/scripts/apiref-notices.ts)
+    module graph of the bundle plus third-party/supplement.json
     and fails when a bundled component has no license text. It ships twice: at the package root here,
     and embedded as rbui/THIRD-PARTY-NOTICES.txt.gz with the page files, because only the DLL reaches
     the customer's app and its browser.

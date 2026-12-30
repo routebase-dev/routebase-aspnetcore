@@ -78,7 +78,7 @@ public class MinimalApiResponseAnalyzerTests
     [Fact]
     public async Task InferenceOn_HelperWithKnownPaths_StaysSilent()
     {
-        // The Acme pattern: `if (no token) return Auth.Unauthorized();` with a helper of its own.
+        // A common pattern: `if (no token) return Auth.Unauthorized();` with a helper of its own.
         await new AnalyzerTest<MinimalApiResponseAnalyzer>(App("""
                     app.MapGet("/orders", (HttpContext http) => http.Request.Headers.Authorization.Count == 0 ? Auth.Unauthorized() : Results.Ok(products));
             """) + """

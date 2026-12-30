@@ -174,13 +174,15 @@ public sealed record SpecPushOutcome(
                 var breaking = c.IsBreaking ? "  BREAKING" : "";
                 output.Add($"  {c.ChangeType,-8} {c.ItemKind,-20} {c.Key}{fields}{breaking}");
             }
-            foreach (var w in result.Warnings ?? [])
-                error.Add($"Warning: {(string.IsNullOrEmpty(w.Path) ? "" : w.Path + ": ")}{w.Message}");
         }
         else if (ErrorMessage is not null && !IsBreakingRefusal)
         {
             error.Add($"Error: {ErrorMessage}{(ErrorCode is null ? "" : $" ({ErrorCode})")}");
         }
+
+        // A file that does not parse can carry warnings as well; they follow the error.
+        foreach (var w in Result?.Warnings ?? [])
+            error.Add($"Warning: {(string.IsNullOrEmpty(w.Path) ? "" : w.Path + ": ")}{w.Message}");
 
         if (ExitCode == ExitCodes.ConflictError && IsBreakingRefusal)
         {

@@ -1,5 +1,5 @@
 {
-  "about": "E293-033: what the module graph of the API reference bundle cannot tell the notices generator (src/frontend/scripts/apiref-notices.ts). Every text under texts/ was read at the source named here on the date in 'checked'. The generator fails the pack when an entry no longer matches the bundle.",
+  "about": "What the module graph of the API reference bundle cannot tell the notices generator. Every text under texts/ was read at the source named here on the date in 'checked'. The generator fails the pack when an entry no longer matches the bundle.",
   "checked": "2026-11-21",
   "licenseChoices": {
     "dompurify": {

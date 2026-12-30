@@ -4,8 +4,8 @@ namespace Routebase.Tests.Unit.AspNetCore;
 
 /// <summary>
 /// RB1003 counts operations whose responses carry no body, the shape Microsoft's generator
-/// writes for a handler that returns untyped IResult. Found with the Acme backend, where all 24
-/// operations showed a bare 200.
+/// writes for a handler that returns untyped IResult. Such an
+/// operation shows a bare 200.
 /// Only GET operations count, because a success without a body is correct for many POST, PUT,
 /// PATCH and DELETE handlers and the document cannot tell them from untyped IResult.
 /// </summary>

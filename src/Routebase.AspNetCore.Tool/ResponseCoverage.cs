@@ -6,7 +6,7 @@ namespace Routebase.AspNetCore.Tool;
 /// A handler that returns untyped <c>IResult</c>
 /// (<c>Results.Json(...)</c>) gives Microsoft's generator no type, so the document lists a bare
 /// <c>200</c> without a body. The API reference then shows empty responses and the rating marks them, and
-/// both look like a fault of Routebase. One warning per document names how many operations are affected
+/// neither says why. One warning per document names how many operations are affected
 /// and how to fix it. It reads only the document the build just wrote and sends nothing anywhere.
 ///
 /// Only GET operations count. The document reads the same for

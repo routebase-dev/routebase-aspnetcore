@@ -199,9 +199,7 @@
     (PushModeResolver.CiVariables), CircleCI, Bitbucket Pipelines, AppVeyor and Travis included. The link opens the
     connect page of the app, the one the Routebase menu of the API reference opens, without a document:
     it asks for the file and then goes the same way (sign in or sign up, review, result, the lines for
-    the project file). The document itself never leaves the machine here. Until 2026-11-20 the
-    link was /signup?import=file, which ended in the import dialog without those lines and sent
-    a signed-in user to the dashboard.
+    the project file). The document itself never leaves the machine here.
   -->
   <Target Name="_RoutebaseLinkHint"
           AfterTargets="GenerateOpenApiDocuments"

@@ -93,8 +93,9 @@ internal static partial class JsonToYamlConverter
         || NumberLike().IsMatch(value)
         || TimestampLike().IsMatch(value);
 
-    // YAML 1.1 booleans and nulls (the widest set any common reader resolves).
-    [GeneratedRegex("^(?:y|Y|yes|Yes|YES|n|N|no|No|NO|true|True|TRUE|false|False|FALSE|on|On|ON|off|Off|OFF|~|null|Null|NULL)$")]
+    // YAML 1.1 booleans and nulls (the widest set any common reader resolves), and its merge and value keys:
+    // PyYAML fails on a plain << or =.
+    [GeneratedRegex("^(?:y|Y|yes|Yes|YES|n|N|no|No|NO|true|True|TRUE|false|False|FALSE|on|On|ON|off|Off|OFF|~|null|Null|NULL|<<|=)$")]
     private static partial Regex ReservedWord();
 
     // Integers (decimal, 0x, 0o, 0b, YAML 1.1 octal, underscores, sexagesimal) and floats incl. .inf/.nan.
